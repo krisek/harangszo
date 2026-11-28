@@ -33,3 +33,6 @@ helm/*.tgz
 
 # separate repo (gitlab.lutheran.hu/templomkapu-fejlesztok/scripts)
 tools/church_data/scripts/
+
+# live data backups
+backups/
