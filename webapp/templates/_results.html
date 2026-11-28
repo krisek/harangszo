@@ -21,25 +21,23 @@
 {% set mode_label = {"car": "autóval", "transit": "tömegközlekedéssel", "bike": "kerékpárral"}[mode] %}
 {% if sermons %}
 <p class="muted">{{ sermon_count }} istentisztelet a következő {{ (horizon_h / 24)|round|int }} napban, {{ radius_km }} km-en belül, {{ mode_label }} időben elérhető.</p>
-<table class="sermons">
-  <thead><tr><th class="when">Mikor</th><th>Istentisztelet</th><th>Helyszín</th><th class="dist" title="Távolság">📍</th></tr></thead>
-  {% for d in sermons %}
-  <tbody>
-    <tr class="day"><th colspan="4">{{ d.label }}</th></tr>
-    {% for s in d.rows %}
-    <tr>
-      <td class="when">{{ s.time_label }}</td>
-      <td>{{ s.event_title }}</td>
-      <td>
-        {{ s.title }}<br /><small class="muted">{{ s.address or s.location_text or "" }}</small><br />
-        <small>~{{ s.travel_min|round(0)|int }} perc · indulj legkésőbb {{ s.leave_by.strftime("%H:%M") }}</small>
-      </td>
-      <td class="dist">{{ map(s) }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
+{% for d in sermons %}
+<h3 class="day">{{ d.label }}</h3>
+<ul class="cards">
+  {% for s in d.rows %}
+  <li class="card">
+    <div class="when">{{ s.time_label }}</div>
+    <div class="info">
+      <strong>{{ s.title }}</strong>
+      {% if s.event_title != "Istentisztelet" %}<span class="tag">{{ s.event_title }}</span>{% endif %}
+      <small class="muted">{{ s.address or s.location_text or "" }}</small>
+      <small>~{{ s.travel_min|round(0)|int }} perc · indulj legkésőbb {{ s.leave_by.strftime("%H:%M") }}</small>
+    </div>
+    <div class="dist">{{ map(s) }}</div>
+  </li>
   {% endfor %}
-</table>
+</ul>
+{% endfor %}
 {% else %}
 <p class="muted">Nincs {{ mode_label }} időben elérhető istentisztelet a megadott helyzethez, sugárhoz és időablakhoz.</p>
 {% endif %}
@@ -47,19 +45,20 @@
 <h2>Templomok</h2>
 {% if churches %}
 <p class="muted">{{ churches|length }} templom {{ radius_km }} km-en belül.</p>
-<table>
-  <thead><tr><th>Templom</th><th>Cím</th><th class="dist" title="Távolság">📍</th></tr></thead>
-  <tbody>
-    {% for c in churches %}
-    <tr><td>
+<ul class="cards">
+  {% for c in churches %}
+  <li class="card">
+    <div class="info wide">
       <details hx-get="/api/locations/{{ c.szervegyseg_id }}/events" hx-trigger="toggle once" hx-target="find .ev" hx-swap="innerHTML">
-        <summary>{{ c.title }}</summary>
+        <summary><strong>{{ c.title }}</strong></summary>
         <div class="ev muted">Betöltés...</div>
       </details>
-    </td><td>{{ c.address or "-" }}</td><td class="dist">{{ map(c) }}</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
+      <small class="muted">{{ c.address or "-" }}</small>
+    </div>
+    <div class="dist">{{ map(c) }}</div>
+  </li>
+  {% endfor %}
+</ul>
 {% else %}
 <p class="muted">Nem található templom a megadott helyzethez és sugárhoz.</p>
 {% endif %}

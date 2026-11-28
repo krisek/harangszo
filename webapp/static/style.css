@@ -64,51 +64,6 @@ button {
 
 button:hover { filter: brightness(1.05); }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.table-wrap {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  -webkit-overflow-scrolling: touch;
-}
-
-.table-wrap table {
-  table-layout: fixed;
-}
-
-th, td {
-  text-align: left;
-  border-top: 1px solid var(--line);
-  padding: 0.6rem 0.45rem;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-@media (max-width: 700px) {
-  .table-wrap {
-    margin-left: 0;
-    margin-right: 0;
-    padding-bottom: 0.2rem;
-  }
-
-  th,
-  td {
-    padding: 0.55rem 0.4rem;
-    white-space: normal;
-  }
-
-  td a,
-  th {
-    display: inline-block;
-    max-width: 100%;
-  }
-}
-
 .suggestions {
   list-style: none;
   margin: 0.25rem 0 0;
@@ -150,15 +105,41 @@ th, td {
 .mode-toggle input:focus-visible + span { outline: 2px solid var(--muted); }
 h3 { margin: 1rem 0 0.3rem; font-size: 1rem; }
 
-.when { white-space: nowrap; min-width: 9.5rem; }
-table.sermons th.when { width: 9.5rem; }
 details summary { cursor: pointer; }
 .ev-list { margin: 0.4rem 0 0.2rem; padding-left: 1.1rem; }
 
-.sermons tr.day th { text-align: left; background: #eef3f8; padding: 0.4rem 0.5rem; text-transform: capitalize; }
-.when { min-width: 4rem; }
-table.sermons th.when { width: 4.5rem; }
+h3.day { margin: 1.2rem 0 0.4rem; font-size: 1rem; text-transform: capitalize; color: var(--muted); }
+.cards { list-style: none; margin: 0; padding: 0; }
+.card {
+  display: grid;
+  grid-template-columns: 3.6rem 1fr auto;
+  gap: 0.6rem;
+  align-items: start;
+  padding: 0.7rem 0;
+  border-top: 1px solid var(--line);
+}
+.card .when { font-weight: 700; font-size: 1.1rem; color: var(--accent); line-height: 1.3; }
+.card .info { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; overflow-wrap: anywhere; }
+.card .info.wide { grid-column: 1 / 3; }
+.card .tag { align-self: flex-start; font-size: 0.8rem; background: var(--accent-soft); border-radius: 6px; padding: 0 0.4rem; }
+.card .dist { white-space: nowrap; text-align: right; font-size: 0.95rem; }
+.card .dist a { display: inline-block; padding: 0.25rem 0.5rem; border-radius: 8px; background: var(--accent-soft); text-decoration: none; color: var(--accent); }
 
-.dist { white-space: nowrap; text-align: right; width: 5rem; }
+@media (max-width: 600px) {
+  .page { margin: 1rem auto; padding: 0 0.6rem; }
+  .panel { padding: 0.75rem; }
+  h1 { font-size: 1.6rem; }
+  .row > button, .row > input[type=text], .row > input[type=range] { flex: 1 1 100%; }
+  .mode-toggle { justify-content: center; }
+  .mode-toggle span { padding: 0.5rem 1.1rem; }
+  .card { grid-template-columns: 3.2rem 1fr auto; gap: 0.5rem; }
+  .card .dist a { padding: 0.2rem 0.4rem; }
+}
+@media (max-width: 380px) {
+  /* very narrow: distance drops below the text instead of squeezing it */
+  .card { grid-template-columns: 3.2rem 1fr; }
+  .card .dist { grid-column: 2; text-align: left; }
+  .card .info.wide { grid-column: 1 / 3; }
+}
 
 .footer { margin-top: 1.5rem; font-size: 0.9rem; }
