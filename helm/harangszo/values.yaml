@@ -15,9 +15,9 @@ webapp:
     limits: {memory: 256Mi}
 
 ingress:
-  enabled: false
-  className: ""
-  host: harangszo.example.org
+  enabled: true
+  className: cloudflare-tunnel
+  host: harangszo.bvar.in
   annotations: {}
   tls:
     enabled: false
