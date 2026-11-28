@@ -20,7 +20,7 @@
 <h2>Istentiszteletek</h2>
 {% set mode_label = {"car": "autóval", "transit": "tömegközlekedéssel", "bike": "kerékpárral"}[mode] %}
 {% if sermons %}
-<p class="muted">{{ sermon_count }} istentisztelet a következő {{ (horizon_h / 24)|round|int }} napban, {{ radius_km }} km-en belül, {{ mode_label }} időben elérhető.</p>
+<p class="muted">{{ sermon_count }} istentisztelet a következő {{ (horizon_h / 24)|round|int }} napban, {{ radius_km }} km-en belül, {{ mode_label }} időben elérhető.{% if not show_timing %} Menetrend szerinti útvonalhoz kattints a távolságra.{% endif %}</p>
 {% for d in sermons %}
 <h3 class="day">{{ d.label }}</h3>
 <ul class="cards">
@@ -31,7 +31,7 @@
       <strong>{{ s.title }}</strong>
       {% if s.event_title != "Istentisztelet" %}<span class="tag">{{ s.event_title }}</span>{% endif %}
       <small class="muted">{{ s.address or s.location_text or "" }}</small>
-      <small>~{{ s.travel_min|round(0)|int }} perc · indulj legkésőbb {{ s.leave_by.strftime("%H:%M") }}</small>
+      {% if show_timing %}<small>~{{ s.travel_min|round(0)|int }} perc · indulj legkésőbb {{ s.leave_by.strftime("%H:%M") }}</small>{% endif %}
     </div>
     <div class="dist">{{ map(s) }}</div>
   </li>

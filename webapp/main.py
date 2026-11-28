@@ -50,11 +50,29 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 # Travel modes: effective speed on straight-line distance (absorbs detours)
 # plus a fixed overhead (parking, waiting for the bus, locking the bike...).
 MODES = {
-    "car": {"speed_kmh": 25.0, "overhead_min": 5.0},
+    "car": {"speed_kmh": 35.0, "overhead_min": 5.0},  # 25 km/h inside Budapest, see speed_for()
+    # Transit: only a rough weight for ranking/filtering. Real rural timetables
+    # are not modelled, so the UI must NOT present this as a travel time or a
+    # departure time (show_timing=False). Do not add precision here.
     "transit": {"speed_kmh": 15.0, "overhead_min": 10.0},
     "bike": {"speed_kmh": 15.0, "overhead_min": 2.0},
 }
 DEFAULT_MODE = "transit"
+SHOW_TIMING = {"car": True, "bike": True, "transit": False}
+# rough bounding box of Budapest (south, west, north, east)
+BUDAPEST_BBOX = (47.35, 18.93, 47.63, 19.34)
+
+
+def in_budapest(lat: float, lng: float) -> bool:
+    s, w, n, e = BUDAPEST_BBOX
+    return s <= lat <= n and w <= lng <= e
+
+
+def speed_for(mode: str, lat: float, lng: float) -> Dict[str, float]:
+    params = dict(MODES.get(mode, MODES[DEFAULT_MODE]))
+    if mode == "car" and in_budapest(lat, lng):
+        params["speed_kmh"] = 25.0
+    return params
 
 POINT = "ST_SetSRID(ST_MakePoint(%(lng)s, %(lat)s), 4326)::geography"
 
@@ -182,7 +200,7 @@ def fetch_nearby(
         "radius_m": float(radius_km) * 1000.0,
         "from_ts": datetime.now(TZ),
         "horizon_h": horizon_h,
-        **MODES.get(mode, MODES[DEFAULT_MODE]),
+        **speed_for(mode, lat, lng),
     }
     with pool.connection() as conn, conn.cursor() as cur:
         cur.execute(SERMONS_SQL, params)
@@ -239,7 +257,8 @@ async def nearby(
     return templates.TemplateResponse(
         request,
         "_results.html",
-        {**data, "error": error, "lat": lat, "lng": lng, "radius_km": radius_km, "horizon_h": horizon_h, "mode": mode},
+        {**data, "error": error, "lat": lat, "lng": lng, "radius_km": radius_km, "horizon_h": horizon_h, "mode": mode,
+         "show_timing": SHOW_TIMING.get(mode, False)},
     )
 
 
