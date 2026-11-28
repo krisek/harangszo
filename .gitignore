@@ -1,0 +1,35 @@
+# data pipeline / scraper - lives only locally, never in this repo
+tools/
+
+# secrets - never commit
+secrets/*
+!secrets/*.example.yaml
+!secrets/README.md
+gcal/credentials.json
+tools/gcal/credentials.json
+tools/gcal/token.json
+tools/gcal/client_secret*.json
+tools/church_data/env-dev.sh
+*.har
+.env
+.env.*
+*.pem
+*.key
+
+# bulky / regenerable
+tools/church_data/cache/
+tools/church_data/**/*.zip
+tools/church_data/ai_outbox/
+tools/church_data/backup/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# helm
+helm/*.tgz
+
+# separate repo (gitlab.lutheran.hu/templomkapu-fejlesztok/scripts)
+tools/church_data/scripts/

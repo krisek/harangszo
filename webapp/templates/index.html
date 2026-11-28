@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="hu">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Harangszó - Evangélikus templomkereső</title>
+    <link rel="stylesheet" href="/static/style.css" />
+    <script src="/static/htmx.min.js"></script>
+  </head>
+  <body>
+    <main class="page">
+      <header>
+        <h1>Harangszó</h1>
+        <p>Közeli evangélikus istentiszteletek és templomok keresése Magyarországon.</p>
+      </header>
+
+      <section class="panel">
+        <form
+          id="search-form"
+          hx-get="/api/nearby"
+          hx-target="#results"
+          hx-swap="innerHTML"
+          hx-indicator="#loading"
+        >
+          <input type="hidden" name="lat" id="lat" value="{{ default_lat }}" />
+          <input type="hidden" name="lng" id="lng" value="{{ default_lng }}" />
+
+          <div class="row">
+            <button type="button" id="geo-btn">Saját helyzet használata</button>
+            <span id="coords" class="muted">Jelenlegi: {{ default_lat }}, {{ default_lng }}</span>
+            <span id="geo-status" class="muted" aria-live="polite"></span>
+          </div>
+
+          <div class="row">
+            <label for="address">Cím keresése</label>
+            <input
+              type="text"
+              id="address"
+              name="address"
+              autocomplete="off"
+              placeholder="Írj be egy címet vagy települést"
+            />
+          </div>
+          <ul id="address-suggestions" class="suggestions"></ul>
+
+          <div class="row mode-toggle" role="radiogroup" aria-label="Közlekedés módja">
+            <label title="Autóval"><input type="radio" name="mode" value="car" /><span>🚗</span></label>
+            <label title="Tömegközlekedéssel"><input type="radio" name="mode" value="transit" checked /><span>🚌</span></label>
+            <label title="Kerékpárral"><input type="radio" name="mode" value="bike" /><span>🚲</span></label>
+          </div>
+
+          <div class="row">
+            <label for="radius_km">Keresési sugár: <strong><span id="radius_value">{{ default_radius }}</span> km</strong></label>
+            <input
+              type="range"
+              name="radius_km"
+              id="radius_km"
+              min="1"
+              max="50"
+              step="1"
+              value="{{ default_radius }}"
+            />
+          </div>
+
+          <div class="row">
+            <button type="submit">Keresés a közelben</button>
+            <span id="loading" class="htmx-indicator">Keresés...</span>
+          </div>
+        </form>
+      </section>
+
+      <section id="results" class="panel">
+        <p class="muted">Még nem történt keresés. Válassz helyzetet, majd kattints a Keresés a közelben gombra.</p>
+      </section>
+      <footer class="muted footer">
+        <a href="/impresszum">Impresszum</a> · <a href="/adatvedelem">Adatvédelem</a>
+        · Az adatok forrása: <a href="https://templomkapu.lutheran.hu" target="_blank" rel="noopener noreferrer">Templomkapu</a>
+      </footer>
+    </main>
+
+    <script>
+      const form = document.getElementById("search-form");
+      const latInput = document.getElementById("lat");
+      const lngInput = document.getElementById("lng");
+      const coordsEl = document.getElementById("coords");
+      const geoBtn = document.getElementById("geo-btn");
+      const geoStatus = document.getElementById("geo-status");
+      const radiusInput = document.getElementById("radius_km");
+      const radiusValueEl = document.getElementById("radius_value");
+      const addressInput = document.getElementById("address");
+      const suggestionList = document.getElementById("address-suggestions");
+      const GEO_PROMPT_SESSION_KEY = "harangszo_geo_prompted";
+      const AUTO_EXPAND_STEP_KM = 10;
+      const AUTO_EXPAND_MAX_RADIUS = Number(radiusInput.max || 50);
+      const AUTO_EXPAND_MIN_RESULTS = 5;
+
+      let autoExpandActive = false;
+      let autoExpandLastRadius = null;
+      let autoExpandRunning = false;
+
+      let debounceTimer = null;
+
+      function updateCoords(lat, lng) {
+        latInput.value = lat;
+        lngInput.value = lng;
+        coordsEl.textContent = `Jelenlegi: ${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}`;
+      }
+
+      function triggerSearch() {
+        form.requestSubmit();
+      }
+
+      function setRadius(km) {
+        radiusInput.value = String(km);
+        radiusValueEl.textContent = String(km);
+      }
+
+      function geolocationMessage(err) {
+        if (!err) {
+          return "Nem sikerült lekérni a helyzetet.";
+        }
+        if (err.code === 1) {
+          return "A helymeghatározási engedély megtagadva. Engedélyezd a böngésző beállításaiban.";
+        }
+        if (err.code === 2) {
+          return "A helymeghatározási szolgáltató nem elérhető. Próbáld a címkeresést lent.";
+        }
+        if (err.code === 3) {
+          return "A helymeghatározás időtúllépéssel megszakadt. Próbáld újra.";
+        }
+        if (err.message && err.message.toLowerCase().includes("malformed")) {
+          return "A böngésző hibás helyadatot adott vissza. Ez általában eszköz/szolgáltató hiba. Próbáld a címkeresést lent.";
+        }
+        return `Nem sikerült lekérni a helyzetet: ${err.message || "Ismeretlen hiba"}`;
+      }
+
+      function requestCurrentPosition(options) {
+        return new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, options);
+        });
+      }
+
+      async function locateAndSearch({ auto = false } = {}) {
+        if (!navigator.geolocation) {
+          if (!auto) {
+            geoStatus.textContent = "A helymeghatározás nem támogatott ebben a böngészőben.";
+          }
+          return false;
+        }
+        if (!window.isSecureContext) {
+          if (!auto) {
+            geoStatus.textContent =
+              "A helymeghatározás HTTPS-t (vagy localhostot) igényel. Addig használd a címkeresést.";
+          }
+          return false;
+        }
+
+        geoStatus.textContent = auto ? "Automatikus helymeghatározás..." : "Helyzet meghatározása...";
+
+        try {
+          const pos = await requestCurrentPosition({
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0,
+          });
+          updateCoords(pos.coords.latitude, pos.coords.longitude);
+          geoStatus.textContent = "Helyzet meghatározva.";
+          triggerSearch();
+          return true;
+        } catch (err) {
+          try {
+            const retryPos = await requestCurrentPosition({
+              enableHighAccuracy: false,
+              timeout: 15000,
+              maximumAge: 300000,
+            });
+            updateCoords(retryPos.coords.latitude, retryPos.coords.longitude);
+            geoStatus.textContent = "Helyzet meghatározva (alacsonyabb pontosság).";
+            triggerSearch();
+            return true;
+          } catch (retryErr) {
+            geoStatus.textContent = geolocationMessage(retryErr || err);
+            return false;
+          }
+        }
+      }
+
+      geoBtn.addEventListener("click", () => {
+        locateAndSearch({ auto: false });
+      });
+
+      radiusInput.addEventListener("input", () => {
+        radiusValueEl.textContent = radiusInput.value;
+        // Manual interaction disables automatic expansion for this search cycle.
+        autoExpandActive = false;
+      });
+
+      document.querySelectorAll('input[name="mode"]').forEach((el) => {
+        el.addEventListener("change", () => triggerSearch());
+      });
+
+      form.addEventListener("submit", () => {
+        // Always allow auto expansion for a search cycle, regardless of start radius.
+        if (!autoExpandRunning) {
+          autoExpandActive = true;
+          autoExpandLastRadius = null;
+        }
+      });
+
+      document.body.addEventListener("htmx:afterSwap", (evt) => {
+        const target = evt.detail && evt.detail.target;
+        if (!target || target.id !== "results") {
+          return;
+        }
+
+        const meta = target.querySelector("#search-meta");
+        if (!meta) {
+          return;
+        }
+
+        const hasError = meta.dataset.hasError === "1";
+        const hasResults = meta.dataset.hasResults === "1";
+        const resultCount = Number(meta.dataset.resultCount || (hasResults ? 1 : 0));
+        const radiusKm = Number(meta.dataset.radiusKm || radiusInput.value || 5);
+
+        autoExpandLastRadius = radiusKm;
+        setRadius(radiusKm);
+
+        if (!autoExpandActive || hasError || resultCount >= AUTO_EXPAND_MIN_RESULTS) {
+          autoExpandRunning = false;
+          if (resultCount >= AUTO_EXPAND_MIN_RESULTS && autoExpandLastRadius !== null) {
+            geoStatus.textContent = `${resultCount} találat érkezett ${radiusKm} km sugárral.`;
+          } else if (hasError) {
+            geoStatus.textContent = "A keresés hibába futott.";
+          }
+          return;
+        }
+
+        const nextRadius = radiusKm + AUTO_EXPAND_STEP_KM;
+        if (nextRadius > AUTO_EXPAND_MAX_RADIUS) {
+          autoExpandActive = false;
+          autoExpandRunning = false;
+          geoStatus.textContent =
+            resultCount > 0
+              ? `Csak ${resultCount} találat van ${AUTO_EXPAND_MAX_RADIUS} km-en belül.`
+              : `Nincs találat ${AUTO_EXPAND_MAX_RADIUS} km-en belül sem.`;
+          return;
+        }
+
+        autoExpandRunning = true;
+        setRadius(nextRadius);
+        geoStatus.textContent =
+          resultCount > 0
+            ? `Csak ${resultCount} találat ${radiusKm} km-en belül, keresés ${nextRadius} km-rel...`
+            : `Nincs találat ${radiusKm} km-en belül, keresés ${nextRadius} km-rel...`;
+        triggerSearch();
+      });
+
+      function renderSuggestions(features) {
+        suggestionList.innerHTML = "";
+        if (!features.length) {
+          return;
+        }
+
+        for (const feature of features) {
+          const [lng, lat] = feature.geometry.coordinates;
+          const label = feature.properties.name || feature.properties.city || "Ismeretlen";
+          const details = [feature.properties.street, feature.properties.housenumber, feature.properties.city]
+            .filter(Boolean)
+            .join(" ");
+
+          const li = document.createElement("li");
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = details ? `${label} - ${details}` : label;
+          btn.addEventListener("click", () => {
+            updateCoords(lat, lng);
+            suggestionList.innerHTML = "";
+            triggerSearch();
+          });
+          li.appendChild(btn);
+          suggestionList.appendChild(li);
+        }
+      }
+
+      async function searchPhoton(query) {
+        const url = new URL("https://photon.komoot.io/api/");
+        url.searchParams.set("q", query);
+        url.searchParams.set("lat", "47.1625");
+        url.searchParams.set("lon", "19.5033");
+        url.searchParams.set("limit", "5");
+
+        const resp = await fetch(url.toString());
+        if (!resp.ok) {
+          return [];
+        }
+        const payload = await resp.json();
+        return payload.features || [];
+      }
+
+      addressInput.addEventListener("input", () => {
+        const q = addressInput.value.trim();
+        if (debounceTimer) {
+          clearTimeout(debounceTimer);
+        }
+        if (q.length < 3) {
+          suggestionList.innerHTML = "";
+          return;
+        }
+
+        debounceTimer = setTimeout(async () => {
+          try {
+            const features = await searchPhoton(q);
+            renderSuggestions(features);
+          } catch (_err) {
+            suggestionList.innerHTML = "";
+          }
+        }, 280);
+      });
+
+      (function autoLocateOnFirstLoad() {
+        try {
+          if (sessionStorage.getItem(GEO_PROMPT_SESSION_KEY) === "1") {
+            return;
+          }
+          sessionStorage.setItem(GEO_PROMPT_SESSION_KEY, "1");
+        } catch (_err) {
+          // If sessionStorage is unavailable, still attempt once for this page load.
+        }
+        locateAndSearch({ auto: true });
+      })();
+    </script>
+  </body>
+</html>

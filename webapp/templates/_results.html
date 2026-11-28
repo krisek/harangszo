@@ -1,0 +1,65 @@
+{% macro dist(r) -%}
+  {% if r.distance_m < 1000 %}{{ r.distance_m|round(0)|int }} m{% else %}{{ r.distance_km|round(1) }} km{% endif %}
+{%- endmacro %}
+{% macro map(r) -%}
+  {% if r.gps_lat and r.gps_lng %}<a href="https://www.google.com/maps/dir/?api=1&origin={{ lat }},{{ lng }}&destination={{ r.gps_lat }},{{ r.gps_lng }}&travelmode={{ {'car': 'driving', 'transit': 'transit', 'bike': 'bicycling'}[mode] }}" target="_blank" rel="noopener noreferrer" title="Útvonal a Google Térképen">{{ dist(r) }}</a>{% else %}{{ dist(r) }}{% endif %}
+{%- endmacro %}
+{% if error %}
+<div class="error">{{ error }}</div>
+{% endif %}
+
+<div
+  id="search-meta"
+  data-has-results="{% if sermon_count %}1{% else %}0{% endif %}"
+  data-result-count="{{ sermon_count }}"
+  data-has-error="{% if error %}1{% else %}0{% endif %}"
+  data-radius-km="{{ radius_km }}"
+  hidden
+></div>
+
+<h2>Istentiszteletek</h2>
+{% set mode_label = {"car": "autóval", "transit": "tömegközlekedéssel", "bike": "kerékpárral"}[mode] %}
+{% if sermons %}
+<p class="muted">{{ sermon_count }} istentisztelet a következő {{ (horizon_h / 24)|round|int }} napban, {{ radius_km }} km-en belül, {{ mode_label }} időben elérhető.</p>
+<table class="sermons">
+  <thead><tr><th class="when">Mikor</th><th>Istentisztelet</th><th>Helyszín</th><th class="dist" title="Távolság">📍</th></tr></thead>
+  {% for d in sermons %}
+  <tbody>
+    <tr class="day"><th colspan="4">{{ d.label }}</th></tr>
+    {% for s in d.rows %}
+    <tr>
+      <td class="when">{{ s.time_label }}</td>
+      <td>{{ s.event_title }}</td>
+      <td>
+        {{ s.title }}<br /><small class="muted">{{ s.address or s.location_text or "" }}</small><br />
+        <small>~{{ s.travel_min|round(0)|int }} perc · indulj legkésőbb {{ s.leave_by.strftime("%H:%M") }}</small>
+      </td>
+      <td class="dist">{{ map(s) }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% endfor %}
+</table>
+{% else %}
+<p class="muted">Nincs {{ mode_label }} időben elérhető istentisztelet a megadott helyzethez, sugárhoz és időablakhoz.</p>
+{% endif %}
+
+<h2>Templomok</h2>
+{% if churches %}
+<p class="muted">{{ churches|length }} templom {{ radius_km }} km-en belül.</p>
+<table>
+  <thead><tr><th>Templom</th><th>Cím</th><th class="dist" title="Távolság">📍</th></tr></thead>
+  <tbody>
+    {% for c in churches %}
+    <tr><td>
+      <details hx-get="/api/locations/{{ c.szervegyseg_id }}/events" hx-trigger="toggle once" hx-target="find .ev" hx-swap="innerHTML">
+        <summary>{{ c.title }}</summary>
+        <div class="ev muted">Betöltés...</div>
+      </details>
+    </td><td>{{ c.address or "-" }}</td><td class="dist">{{ map(c) }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Nem található templom a megadott helyzethez és sugárhoz.</p>
+{% endif %}

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: harangszo
+description: Harangszó - nearby Lutheran services finder (webapp + PostGIS)
+type: application
+version: 2026.11.28
+appVersion: "2026.11.28"

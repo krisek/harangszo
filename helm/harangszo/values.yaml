@@ -1,0 +1,39 @@
+image:
+  repository: ghcr.io/krisek/harangszo
+  tag: ""            # defaults to the chart appVersion
+  pullPolicy: IfNotPresent
+
+# The repo/package is private: create a docker-registry secret for ghcr.io in
+# the namespace and list it here, e.g. [{name: ghcr-pull}]
+imagePullSecrets: []
+
+webapp:
+  replicas: 1
+  port: 8000
+  resources:
+    requests: {cpu: 50m, memory: 96Mi}
+    limits: {memory: 256Mi}
+
+ingress:
+  enabled: false
+  className: ""
+  host: harangszo.example.org
+  annotations: {}
+  tls:
+    enabled: false
+    secretName: harangszo-tls
+
+postgres:
+  # official postgis/postgis is amd64-only; this community build has arm64
+  image: imresamu/postgis:16-3.5
+  database: it
+  user: postgres
+  # Secret (not managed by the chart) holding key POSTGRES_PASSWORD,
+  # see secrets/postgres-secret.example.yaml
+  existingSecret: harangszo-postgres
+  storage:
+    class: openebs-hostpath
+    size: 5Gi
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 512Mi}

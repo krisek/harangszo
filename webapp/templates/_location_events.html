@@ -1,0 +1,8 @@
+{% if error %}<div class="error">{{ error }}</div>
+{% elif days %}
+<ul class="ev-list">
+  {% for d in days %}<li><strong>{{ d.label }}</strong>: {% for e in d.rows %}{{ e.time_label }}{% if e.title != "Istentisztelet" %} ({{ e.title|lower }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</li>{% endfor %}
+</ul>
+{% else %}
+<p class="muted">A következő két hétben nincs ismert istentisztelet.</p>
+{% endif %}
