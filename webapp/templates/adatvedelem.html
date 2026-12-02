@@ -4,11 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Adatvédelem – Harangszó</title>
+    <link rel="icon" type="image/svg+xml" href="/static/rose.svg" />
+    <link rel="stylesheet" href="/static/fonts.css" />
     <link rel="stylesheet" href="/static/style.css" />
   </head>
   <body>
     <main class="page">
-      <header><h1>Adatvédelmi tájékoztató</h1></header>
+      {% include "_header.html" %}
+      <h1 class="page-title">Adatvédelmi tájékoztató</h1>
       <section class="panel">
         <p><strong>Sütik (cookie-k):</strong> az oldal nem használ sütiket, követő- vagy reklámkódokat. A böngésző munkamenet-tárolójába (sessionStorage) csak egy technikai jelzőt írunk, hogy a helymeghatározási kérést ne ismételjük; ez nem hagyja el az eszközt.</p>
         <p><strong>Helyadat:</strong> ha engedélyezed a helymeghatározást, vagy megadsz egy címet, a koordináták a közeli templomok megkereséséhez eljutnak a szerverre. Ezeket nem tároljuk adatbázisban.</p>
