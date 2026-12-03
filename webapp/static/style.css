@@ -106,8 +106,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 /* ---- header / brand ---- */
 .site-header { display: flex; align-items: center; padding: 0.4rem 0 0.2rem; }
 .brand { display: inline-flex; align-items: center; gap: 0.7rem; text-decoration: none; color: var(--navy); }
-.brand .rose { display: inline-flex; width: 3rem; height: 3rem; color: var(--navy); }
-.brand .rose svg { width: 100%; height: 100%; }
+.brand .logo { width: 3rem; height: 3rem; flex: none; }
 .brand-text { font-size: 1.6rem; line-height: 1; letter-spacing: 0.01em; }
 .brand-text strong { font-weight: 700; }
 .brand-dom { font-weight: 400; color: var(--accent); }
@@ -155,7 +154,7 @@ h3.day { margin: 1.2rem 0 0.2rem; font-size: 0.85rem; letter-spacing: 0.06em; te
   h1 { font-size: 1.6rem; }
   .row > button, .row > input[type=text], .row > input[type=range] { flex: 1 1 100%; }
   .brand-text { font-size: 1.25rem; }
-  .brand .rose { width: 2.5rem; height: 2.5rem; }
+  .brand .logo { width: 2.5rem; height: 2.5rem; }
   .mode-toggle { display: flex; width: 100%; border-radius: 1.4rem; }
   .mode-toggle label { flex: 1; }
   .mode-toggle span { justify-content: center; padding: 0.5rem 0.3rem; flex-direction: column; gap: 0.05rem; font-size: 0.8rem; border-radius: 1.15rem; }
@@ -172,3 +171,5 @@ h3.day { margin: 1.2rem 0 0.2rem; font-size: 0.85rem; letter-spacing: 0.06em; te
 .footer { margin-top: 1.5rem; font-size: 0.9rem; }
 
 .footer a { color: var(--muted); }
+
+.notice { background: #fff6e0; border: 1px solid #f0d58a; border-radius: var(--radius); padding: 0.7rem 0.9rem; margin: 0 0 1rem; color: #5a4300; }

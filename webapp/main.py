@@ -23,6 +23,7 @@ except ImportError:  # pragma: no cover
 
 
 TZ = ZoneInfo("Europe/Budapest")
+PUBLIC_URL = os.getenv("PUBLIC_URL", "https://harangszo.bvar.in").rstrip("/")  # absolute URL for share cards
 BASE_DIR = Path(__file__).resolve().parent
 TEMPLATES_DIR = BASE_DIR / "templates"
 STATIC_DIR = BASE_DIR / "static"
@@ -45,6 +46,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Harangszó", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+templates.env.globals["public_url"] = PUBLIC_URL
 
 
 # Travel modes: effective speed on straight-line distance (absorbs detours)
@@ -113,6 +115,19 @@ CHURCHES_SQL = f"""
       AND ST_DWithin(location, {POINT}, %(radius_m)s)
     ORDER BY distance_m ASC LIMIT 200
 """
+
+# Nearest known location, via the GiST index (KNN). Used to tell "nothing found"
+# from "search point is not in Hungary" (e.g. a VPN exit abroad).
+NEAREST_SQL = f"""
+    SELECT ST_Distance(location, {POINT}) AS d
+    FROM locations
+    WHERE location IS NOT NULL
+    ORDER BY location <-> {POINT}
+    LIMIT 1
+"""
+# Max search radius is 50 km, and churches just across the border count, so a
+# point is only treated as "outside" when even the nearest location is farther.
+OUTSIDE_KM = 50.0
 
 MISSING_SQL = """
     SELECT l.szervegyseg_id, l.type, l.title, l.address,
@@ -193,7 +208,7 @@ def fetch_nearby(
     mode: str = DEFAULT_MODE,
 ) -> Dict[str, List[Dict[str, Any]]]:
     if pool is None:
-        return {"sermons": [], "sermon_count": 0, "churches": []}
+        return {"sermons": [], "sermon_count": 0, "churches": [], "nearest_km": None, "outside_hu": False}
     params = {
         "lat": lat,
         "lng": lng,
@@ -207,11 +222,16 @@ def fetch_nearby(
         sermons = cur.fetchall()
         cur.execute(CHURCHES_SQL, params)
         churches = cur.fetchall()
+        cur.execute(NEAREST_SQL, params)
+        nearest = cur.fetchone()
+    nearest_km = float(nearest["d"]) / 1000.0 if nearest and nearest["d"] is not None else None
     sermons_merged = merge_same_day(_add_distance(sermons))
     return {
         "sermons": group_by_day(sermons_merged, key=lambda r: (round_trip_min(r), r["starts_at"])),
         "sermon_count": len(sermons_merged),
         "churches": _add_distance(churches),
+        "nearest_km": nearest_km,
+        "outside_hu": nearest_km is not None and nearest_km > OUTSIDE_KM,
     }
 
 
@@ -249,7 +269,7 @@ async def nearby(
     mode: str = Query(DEFAULT_MODE, pattern="^(car|transit|bike)$", description="Travel mode"),
 ) -> HTMLResponse:
     error = None
-    data: Dict[str, Any] = {"sermons": [], "sermon_count": 0, "churches": []}
+    data: Dict[str, Any] = {"sermons": [], "sermon_count": 0, "churches": [], "nearest_km": None, "outside_hu": False}
     try:
         data = fetch_nearby(request.app.state.db_pool, lat, lng, radius_km, horizon_h, mode)
     except Exception as exc:  # pragma: no cover
