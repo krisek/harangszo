@@ -47,6 +47,9 @@ app = FastAPI(title="Harangszó", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 templates.env.globals["public_url"] = PUBLIC_URL
+# Ids of type 'church' are Nevtar ids (verified on a 50-church sample); other-location ids are not.
+NEVTAR_URL = "https://www.evangelikus.hu/nevtar/nevtar-talalat-intezmenyek?terulet=intezmenyek&nevtarid={}"
+templates.env.globals["nevtar_url"] = lambda loc: NEVTAR_URL.format(loc["szervegyseg_id"]) if loc.get("type") == "church" else None
 
 
 # Travel modes: effective speed on straight-line distance (absorbs detours)
@@ -107,13 +110,20 @@ SERMONS_SQL = f"""
     SELECT * FROM n ORDER BY starts_at ASC, travel_min ASC LIMIT 1000
 """
 
+# Cards in the church list: every church in the radius plus every other venue
+# that has a service in the window, so each service in the top list has a target.
 CHURCHES_SQL = f"""
     SELECT szervegyseg_id, type, title, address, gps_lat, gps_lng,
            ST_Distance(location, {POINT}) AS distance_m
-    FROM locations
-    WHERE type = 'church' AND location IS NOT NULL
+    FROM locations l
+    WHERE location IS NOT NULL
       AND ST_DWithin(location, {POINT}, %(radius_m)s)
-    ORDER BY distance_m ASC LIMIT 200
+      AND (type = 'church' OR EXISTS (
+            SELECT 1 FROM events e
+            WHERE e.location_id = l.szervegyseg_id
+              AND e.starts_at >= %(from_ts)s
+              AND e.starts_at <  %(from_ts)s + make_interval(hours => %(horizon_h)s)))
+    ORDER BY distance_m ASC LIMIT 300
 """
 
 # Nearest known location, via the GiST index (KNN). Used to tell "nothing found"
