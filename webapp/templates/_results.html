@@ -20,7 +20,7 @@
 <h2>Istentiszteletek</h2>
 {% set mode_label = {"car": "autóval", "transit": "tömegközlekedéssel", "bike": "kerékpárral"}[mode] %}
 {% if sermons %}
-<p class="muted">{{ sermon_count }} istentisztelet a következő {{ (horizon_h / 24)|round|int }} napban, {{ radius_km }} km-en belül, {{ mode_label }} időben elérhető.{% if not show_timing %} Menetrend szerinti útvonalhoz kattints a távolságra.{% endif %}</p>
+<p class="muted">{{ sermon_count }} istentisztelet a következő {{ (horizon_h / 24)|round|int }} napban, {{ radius_km }} km-en belül, {{ mode_label }} időben elérhető.{% if not show_timing %} Menetrend szerinti útvonalhoz kattintson a távolságra.{% endif %}</p>
 {% for d in sermons %}
 <h3 class="day">{{ d.label }}</h3>
 <ul class="cards">

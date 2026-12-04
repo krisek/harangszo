@@ -50,7 +50,7 @@
               id="address"
               name="address"
               autocomplete="off"
-              placeholder="Írj be egy címet vagy települést"
+              placeholder="Írjon be egy címet vagy települést"
             />
           </div>
           <ul id="address-suggestions" class="suggestions"></ul>
@@ -84,7 +84,7 @@
       </section>
 
       <section id="results" class="panel">
-        <p class="muted">Még nem történt keresés. Válassz helyzetet, majd kattints a Keresés a közelben gombra.</p>
+        <p class="muted">Még nem történt keresés. Válasszon helyzetet, majd kattintson a Keresés a közelben gombra.</p>
       </section>
     </main>
     {% include "_footer.html" %}
@@ -158,13 +158,13 @@
           return "A böngésző nem adta ki a helyzetet." + (err.message ? " (" + err.message + ")" : "");
         }
         if (err.code === 2) {
-          return "A helymeghatározási szolgáltató nem elérhető. Próbáld a címkeresést lent.";
+          return "A helymeghatározási szolgáltató nem elérhető. Próbálja a címkeresést lent.";
         }
         if (err.code === 3) {
-          return "A helymeghatározás időtúllépéssel megszakadt. Próbáld újra.";
+          return "A helymeghatározás időtúllépéssel megszakadt. Próbálja újra.";
         }
         if (err.message && err.message.toLowerCase().includes("malformed")) {
-          return "A böngésző hibás helyadatot adott vissza. Ez általában eszköz/szolgáltató hiba. Próbáld a címkeresést lent.";
+          return "A böngésző hibás helyadatot adott vissza. Ez általában eszköz/szolgáltató hiba. Próbálja a címkeresést lent.";
         }
         return `Nem sikerült lekérni a helyzetet: ${err.message || "Ismeretlen hiba"}`;
       }
