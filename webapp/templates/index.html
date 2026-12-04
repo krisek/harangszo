@@ -331,14 +331,29 @@
         }, 280);
       });
 
-      (function autoLocateOnFirstLoad() {
+      // Search automatically on load when we can get a location.
+      // - permission already granted: locate + search on EVERY load (reload shows hits at once)
+      // - permission not decided yet: ask once per browser session
+      // - denied / unavailable: do nothing (the user can type an address)
+      (async function autoSearchOnLoad() {
+        let state = "prompt";
         try {
-          if (sessionStorage.getItem(GEO_PROMPT_SESSION_KEY) === "1") {
-            return;
-          }
-          sessionStorage.setItem(GEO_PROMPT_SESSION_KEY, "1");
+          state = (await navigator.permissions.query({ name: "geolocation" })).state;
         } catch (_err) {
-          // If sessionStorage is unavailable, still attempt once for this page load.
+          // Permissions API unavailable: treat as "prompt".
+        }
+        if (state === "denied") {
+          return;
+        }
+        if (state === "prompt") {
+          try {
+            if (sessionStorage.getItem(GEO_PROMPT_SESSION_KEY) === "1") {
+              return;
+            }
+            sessionStorage.setItem(GEO_PROMPT_SESSION_KEY, "1");
+          } catch (_err) {
+            // sessionStorage unavailable: still ask once for this page load.
+          }
         }
         locateAndSearch({ auto: true });
       })();
