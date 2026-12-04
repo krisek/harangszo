@@ -1,4 +1,5 @@
 :root {
+  --pin-gap: 1em;   /* space between the map pin and the distance figure */
   color-scheme: light;
   --bg: #f4f7fa;
   --panel: #ffffff;
@@ -17,6 +18,10 @@
 
 body {
   margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   font-family: "Lato", "Helvetica Neue", Arial, sans-serif;
   line-height: 1.5;
   color: var(--ink);
@@ -25,8 +30,10 @@ body {
 
 .page {
   max-width: 900px;
+  width: 100%;
   margin: 2rem auto;
   padding: 0 1rem;
+  flex: 1 0 auto;
 }
 
 h1 { margin: 0; font-size: 2rem; color: var(--navy); }
@@ -146,7 +153,9 @@ h3.day { margin: 1.2rem 0 0.2rem; font-size: 0.85rem; letter-spacing: 0.06em; te
 .card .info.wide { grid-column: 1 / 3; }
 .card .tag { align-self: flex-start; font-size: 0.8rem; background: var(--accent-soft); border-radius: 6px; padding: 0 0.4rem; }
 .card .dist { white-space: nowrap; text-align: right; font-size: 0.95rem; }
-.card .dist a { display: inline-block; padding: 0.25rem 0.5rem; border-radius: var(--radius); background: var(--accent-soft); text-decoration: none; color: var(--accent); }
+.card .dist a { display: inline-flex; flex-direction: column; align-items: center; gap: var(--pin-gap); padding: 0.25rem 0.5rem; border-radius: var(--radius); background: var(--accent-soft); text-decoration: none; color: var(--accent); line-height: 1.2; }
+/* map pin: sized from the text (em), never from the viewport; no background of its own */
+.pin { width: 1.15em; height: 1.15em; flex: none; background: none; fill: currentColor; }
 
 @media (max-width: 600px) {
   .page { margin: 1rem auto; padding: 0 0.6rem; }
@@ -159,7 +168,7 @@ h3.day { margin: 1.2rem 0 0.2rem; font-size: 0.85rem; letter-spacing: 0.06em; te
   .mode-toggle label { flex: 1; }
   .mode-toggle span { justify-content: center; padding: 0.5rem 0.3rem; flex-direction: column; gap: 0.05rem; font-size: 0.8rem; border-radius: 1.15rem; }
   .card { grid-template-columns: 3.2rem 1fr auto; gap: 0.5rem; }
-  .card .dist a { padding: 0.2rem 0.4rem; }
+  .card .dist a { padding: 0.2rem 0.4rem; flex-direction: row; gap: var(--pin-gap); }
 }
 @media (max-width: 380px) {
   /* very narrow: distance drops below the text instead of squeezing it */
@@ -168,6 +177,27 @@ h3.day { margin: 1.2rem 0 0.2rem; font-size: 0.85rem; letter-spacing: 0.06em; te
   .card .info.wide { grid-column: 1 / 3; }
 }
 
-.footer { margin-top: 1.5rem; font-size: 0.9rem; }
+/* ---- top bar and footer, after evangelikus.hu (blue bar, dark footer) ---- */
+.skip { position: absolute; left: 1rem; top: -4rem; background: #fff; padding: 0.7rem 1rem; z-index: 10; }
+.skip:focus { top: 0.5rem; }
+.topbar { background: var(--accent); color: #fff; font-size: 0.75rem; letter-spacing: 0.08em; flex: none; }
+.topbar > div { max-width: 900px; margin: 0 auto; padding: 0.5rem 1rem; display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.topbar a { color: #fff; letter-spacing: 0; font-size: 0.85rem; }
+.site-footer { background: #040f21; color: #c9d3dc; padding: 0.6rem 0; font-size: 0.85rem; flex: none; }
+.site-footer > div { max-width: 900px; margin: 0 auto; padding: 0 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 1.25rem; }
+.site-footer strong { color: #fff; font-size: 1rem; margin-right: auto; }
+.site-footer a { color: #fff; text-decoration: underline; text-underline-offset: 0.2rem; }
 
-.footer a { color: var(--muted); }
+/* ---- links: services list -> church card -> Nevtar ---- */
+.church-jump { color: inherit; text-decoration: underline; text-decoration-color: #adc4d4; text-underline-offset: 0.25rem; text-decoration-thickness: 1px; }
+.church-jump:hover { color: var(--accent); text-decoration-color: var(--accent); }
+.church-card { scroll-margin-top: 1rem; }
+.church-card:target { background: #e8f2f9; box-shadow: inset 4px 0 var(--accent); }
+.church-card:focus { outline: none; }
+.church-card h3 { margin: 0; font-size: 1rem; }
+.church-card h3 a { color: var(--navy); text-decoration: underline; text-decoration-color: #adc4d4; text-underline-offset: 0.25rem; text-decoration-thickness: 1px; }
+.church-card h3 a:hover { color: var(--accent); text-decoration-color: var(--accent); }
+.church-card details { margin-top: 0.3rem; }
+details summary { color: var(--accent); font-size: 0.95rem; }
+html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

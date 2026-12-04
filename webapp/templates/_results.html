@@ -2,7 +2,7 @@
   {% if r.distance_m < 1000 %}{{ r.distance_m|round(0)|int }} m{% else %}{{ r.distance_km|round(1) }} km{% endif %}
 {%- endmacro %}
 {% macro map(r) -%}
-  {% if r.gps_lat and r.gps_lng %}<a href="https://www.google.com/maps/dir/?api=1&origin={{ lat }},{{ lng }}&destination={{ r.gps_lat }},{{ r.gps_lng }}&travelmode={{ {'car': 'driving', 'transit': 'transit', 'bike': 'bicycling'}[mode] }}" target="_blank" rel="noopener noreferrer" title="Útvonal a Google Térképen">{{ dist(r) }}</a>{% else %}{{ dist(r) }}{% endif %}
+  {% if r.gps_lat and r.gps_lng %}<a class="route" href="https://www.google.com/maps/dir/?api=1&origin={{ lat }},{{ lng }}&destination={{ r.gps_lat }},{{ r.gps_lng }}&travelmode={{ {'car': 'driving', 'transit': 'transit', 'bike': 'bicycling'}[mode] }}" target="_blank" rel="noopener noreferrer" title="Útvonal a Google Térképen" aria-label="{{ r.title }} – útvonal a Google Térképen, {{ dist(r) }}"><svg class="pin" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="currentColor"><path d="M12 12c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm6-1.8C18 6.57 15.35 4 12 4s-6 2.57-6 6.2c0 2.34 1.95 5.44 6 9.14 4.05-3.7 6-6.8 6-9.14zM12 2c4.2 0 8 3.22 8 8.2 0 3.32-2.67 7.25-8 11.8-5.33-4.55-8-8.48-8-11.8C4 5.22 7.8 2 12 2z"/></svg><span class="km">{{ dist(r) }}</span></a>{% else %}{{ dist(r) }}{% endif %}
 {%- endmacro %}
 {% if error %}
 <div class="error">{{ error }}</div>
@@ -20,7 +20,7 @@
 <h2>Istentiszteletek</h2>
 {% set mode_label = {"car": "autóval", "transit": "tömegközlekedéssel", "bike": "kerékpárral"}[mode] %}
 {% if sermons %}
-<p class="muted">{{ sermon_count }} istentisztelet a következő {{ (horizon_h / 24)|round|int }} napban, {{ radius_km }} km-en belül, {{ mode_label }} időben elérhető.{% if not show_timing %} Menetrend szerinti útvonalhoz kattints a távolságra.{% endif %}</p>
+<p class="muted">{{ sermon_count }} istentisztelet a következő {{ (horizon_h / 24)|round|int }} napban, {{ radius_km }} km-en belül, {{ mode_label }} időben elérhető.{% if not show_timing %} Menetrend szerinti útvonalhoz kattintson a távolságra.{% endif %}</p>
 {% for d in sermons %}
 <h3 class="day">{{ d.label }}</h3>
 <ul class="cards">
@@ -28,7 +28,7 @@
   <li class="card">
     <div class="when">{{ s.time_label }}</div>
     <div class="info">
-      <strong>{{ s.title }}</strong>
+      <strong><a class="church-jump" href="#templom-{{ s.szervegyseg_id }}">{{ s.title }}</a></strong>
       {% if s.event_title != "Istentisztelet" %}<span class="tag">{{ s.event_title }}</span>{% endif %}
       <small class="muted">{{ s.address or s.location_text or "" }}</small>
       {% if show_timing %}<small>~{{ s.travel_min|round(0)|int }} perc · indulj legkésőbb {{ s.leave_by.strftime("%H:%M") }}</small>{% endif %}
@@ -42,18 +42,20 @@
 <p class="muted">Nincs {{ mode_label }} időben elérhető istentisztelet a megadott helyzethez, sugárhoz és időablakhoz.</p>
 {% endif %}
 
-<h2>Templomok</h2>
+<h2 id="churches">Templomok a közelben</h2>
 {% if churches %}
-<p class="muted">{{ churches|length }} templom {{ radius_km }} km-en belül.</p>
+<p class="muted">{{ churches|length }} helyszín {{ radius_km }} km-en belül.</p>
 <ul class="cards">
   {% for c in churches %}
-  <li class="card">
+  <li class="card church-card" id="templom-{{ c.szervegyseg_id }}" tabindex="-1">
     <div class="info wide">
+      {% set nv = nevtar_url(c) %}
+      <h3>{% if nv %}<a href="{{ nv }}" target="_blank" rel="noopener noreferrer" title="Megnyitás az evangélikus Névtárban">{{ c.title }}</a>{% else %}{{ c.title }}{% endif %}</h3>
+      <small class="muted">{{ c.address or "-" }}</small>
       <details hx-get="/api/locations/{{ c.szervegyseg_id }}/events" hx-trigger="toggle once" hx-target="find .ev" hx-swap="innerHTML">
-        <summary><strong>{{ c.title }}</strong></summary>
+        <summary>Következő alkalmak</summary>
         <div class="ev muted">Betöltés...</div>
       </details>
-      <small class="muted">{{ c.address or "-" }}</small>
     </div>
     <div class="dist">{{ map(c) }}</div>
   </li>
