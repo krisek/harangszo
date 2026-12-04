@@ -133,6 +133,9 @@
         if (!err) {
           return "Nem sikerült lekérni a helyzetet.";
         }
+        if (err.code === 1 && !window.isSecureContext) {
+          return "A böngésző ezen a (nem HTTPS) címen nem adja ki a helyzetet. Használd a címkeresést.";
+        }
         if (err.code === 1) {
           return "A helymeghatározási engedély megtagadva. Engedélyezd a böngésző beállításaiban.";
         }
@@ -166,13 +169,6 @@
         if (!navigator.geolocation) {
           if (!auto) {
             geoStatus.textContent = "A helymeghatározás nem támogatott ebben a böngészőben.";
-          }
-          return false;
-        }
-        if (!window.isSecureContext) {
-          if (!auto) {
-            geoStatus.textContent =
-              "A helymeghatározás HTTPS-t (vagy localhostot) igényel. Addig használd a címkeresést.";
           }
           return false;
         }
