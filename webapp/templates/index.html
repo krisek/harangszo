@@ -187,7 +187,7 @@
             maximumAge: 0,
           });
           if (stale()) {
-            return false;
+            return null;
           }
           updateCoords(pos.coords.latitude, pos.coords.longitude);
           geoStatus.textContent = "Helyzet meghatározva.";
@@ -196,7 +196,7 @@
           return true;
         } catch (err) {
           if (stale()) {
-            return false;
+            return null;
           }
           try {
             const retryPos = await requestCurrentPosition({
@@ -205,7 +205,7 @@
               maximumAge: 300000,
             });
             if (stale()) {
-              return false;
+              return null;
             }
             updateCoords(retryPos.coords.latitude, retryPos.coords.longitude);
             geoStatus.textContent = "Helyzet meghatározva (alacsonyabb pontosság).";
@@ -214,7 +214,7 @@
             return true;
           } catch (retryErr) {
             if (stale()) {
-              return false;
+              return null;
             }
             geoStatus.textContent = geolocationMessage(retryErr || err);
             return false;
@@ -355,37 +355,50 @@
         }, 280);
       });
 
-      // Search automatically on load as soon as we can get a location.
-      // - denied: do nothing (the user can type an address)
-      // - a position already worked in this browser session: try again on every load, even if
-      //   the browser reports the permission as "prompt" (allow-this-time / session permissions)
-      // - permission granted: locate + search on every load
-      // - otherwise ("prompt", never worked): ask once per browser session
+      // Search automatically on every load.
+      // 1. Try to get a position unless the browser says "denied", or it is undecided and we
+      //    already asked in this session and it never worked (no nagging).
+      // 2. If a position was found, locateAndSearch() already searched.
+      // 3. If not, search from the coordinates the page currently shows (the default point)
+      //    and say so, so the page is never silent and never empty.
+      function searchFromShownPoint() {
+        coordsEl.textContent =
+          `Jelenlegi: ${latInput.value}, ${lngInput.value} (alapértelmezett pont, nincs helyadat)`;
+        triggerSearch();
+      }
+
       (async function autoSearchOnLoad() {
+        // htmx wires up the form on DOMContentLoaded. Submitting earlier would be a plain browser
+        // navigation (page reload with a query string), which then repeats forever.
+        if (document.readyState === "loading") {
+          await new Promise((resolve) => document.addEventListener("DOMContentLoaded", resolve, { once: true }));
+        }
         let state = "prompt";
         try {
           state = (await navigator.permissions.query({ name: "geolocation" })).state;
         } catch (_err) {
           // Permissions API unavailable: treat as "prompt".
         }
-        if (state === "denied") {
-          return;
-        }
+        let attempt = state !== "denied";
         if (state === "prompt") {
-          let worked = false;
           try {
-            worked = sessionStorage.getItem(GEO_OK_SESSION_KEY) === "1";
+            const worked = sessionStorage.getItem(GEO_OK_SESSION_KEY) === "1";
             if (!worked) {
               if (sessionStorage.getItem(GEO_PROMPT_SESSION_KEY) === "1") {
-                return;
+                attempt = false;
+              } else {
+                sessionStorage.setItem(GEO_PROMPT_SESSION_KEY, "1");
               }
-              sessionStorage.setItem(GEO_PROMPT_SESSION_KEY, "1");
             }
           } catch (_err) {
             // sessionStorage unavailable: still ask once for this page load.
           }
         }
-        locateAndSearch({ auto: true });
+        const result = attempt ? await locateAndSearch({ auto: true }) : false;
+        // false = no position; null = a newer attempt took over; true = already searched.
+        if (result === false && !document.getElementById("search-meta")) {
+          searchFromShownPoint();
+        }
       })();
     </script>
   </body>
