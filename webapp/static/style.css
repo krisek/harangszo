@@ -152,7 +152,9 @@ h3.day { margin: 1.2rem 0 0.2rem; font-size: 0.85rem; letter-spacing: 0.06em; te
 .card .info.wide { grid-column: 1 / 3; }
 .card .tag { align-self: flex-start; font-size: 0.8rem; background: var(--accent-soft); border-radius: 6px; padding: 0 0.4rem; }
 .card .dist { white-space: nowrap; text-align: right; font-size: 0.95rem; }
-.card .dist a { display: inline-block; padding: 0.25rem 0.5rem; border-radius: var(--radius); background: var(--accent-soft); text-decoration: none; color: var(--accent); }
+.card .dist a { display: inline-flex; flex-direction: column; align-items: center; gap: 0.05em; padding: 0.25rem 0.5rem; border-radius: var(--radius); background: var(--accent-soft); text-decoration: none; color: var(--accent); line-height: 1.2; }
+/* map pin: sized from the text (em), never from the viewport; no background of its own */
+.pin { width: 1.15em; height: 1.15em; flex: none; background: none; fill: currentColor; }
 
 @media (max-width: 600px) {
   .page { margin: 1rem auto; padding: 0 0.6rem; }
@@ -165,7 +167,7 @@ h3.day { margin: 1.2rem 0 0.2rem; font-size: 0.85rem; letter-spacing: 0.06em; te
   .mode-toggle label { flex: 1; }
   .mode-toggle span { justify-content: center; padding: 0.5rem 0.3rem; flex-direction: column; gap: 0.05rem; font-size: 0.8rem; border-radius: 1.15rem; }
   .card { grid-template-columns: 3.2rem 1fr auto; gap: 0.5rem; }
-  .card .dist a { padding: 0.2rem 0.4rem; }
+  .card .dist a { padding: 0.2rem 0.4rem; flex-direction: row; gap: 0.3em; }
 }
 @media (max-width: 380px) {
   /* very narrow: distance drops below the text instead of squeezing it */
