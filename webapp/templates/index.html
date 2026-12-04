@@ -103,6 +103,7 @@
       const addressInput = document.getElementById("address");
       const suggestionList = document.getElementById("address-suggestions");
       const GEO_PROMPT_SESSION_KEY = "harangszo_geo_prompted";
+      const GEO_OK_SESSION_KEY = "harangszo_geo_ok";
       const AUTO_EXPAND_STEP_KM = 10;
       const AUTO_EXPAND_MAX_RADIUS = Number(radiusInput.max || 50);
       const AUTO_EXPAND_MIN_RESULTS = 5;
@@ -133,7 +134,9 @@
           return "Nem sikerült lekérni a helyzetet.";
         }
         if (err.code === 1) {
-          return "A helymeghatározási engedély megtagadva. Engedélyezd a böngésző beállításaiban.";
+          // code 1 = the browser refused (denied/dismissed prompt, or a blocked origin). We do not
+          // guess which; the browser's own text is appended so the real reason is visible.
+          return "A böngésző nem adta ki a helyzetet." + (err.message ? " (" + err.message + ")" : "");
         }
         if (err.code === 2) {
           return "A helymeghatározási szolgáltató nem elérhető. Próbáld a címkeresést lent.";
@@ -153,17 +156,24 @@
         });
       }
 
+      function rememberLocationWorked() {
+        try {
+          sessionStorage.setItem(GEO_OK_SESSION_KEY, "1");
+        } catch (_err) {
+          // sessionStorage unavailable: reload simply falls back to the permission state.
+        }
+      }
+
+      // Only the most recent location attempt may touch the page. Without this, a slow automatic
+      // attempt that fails late would overwrite the status of a newer, successful one.
+      let locateSeq = 0;
+
       async function locateAndSearch({ auto = false } = {}) {
+        const mine = ++locateSeq;
+        const stale = () => mine !== locateSeq;
         if (!navigator.geolocation) {
           if (!auto) {
             geoStatus.textContent = "A helymeghatározás nem támogatott ebben a böngészőben.";
-          }
-          return false;
-        }
-        if (!window.isSecureContext) {
-          if (!auto) {
-            geoStatus.textContent =
-              "A helymeghatározás HTTPS-t (vagy localhostot) igényel. Addig használd a címkeresést.";
           }
           return false;
         }
@@ -176,22 +186,36 @@
             timeout: 10000,
             maximumAge: 0,
           });
+          if (stale()) {
+            return null;
+          }
           updateCoords(pos.coords.latitude, pos.coords.longitude);
           geoStatus.textContent = "Helyzet meghatározva.";
+          rememberLocationWorked();
           triggerSearch();
           return true;
         } catch (err) {
+          if (stale()) {
+            return null;
+          }
           try {
             const retryPos = await requestCurrentPosition({
               enableHighAccuracy: false,
               timeout: 15000,
               maximumAge: 300000,
             });
+            if (stale()) {
+              return null;
+            }
             updateCoords(retryPos.coords.latitude, retryPos.coords.longitude);
             geoStatus.textContent = "Helyzet meghatározva (alacsonyabb pontosság).";
+            rememberLocationWorked();
             triggerSearch();
             return true;
           } catch (retryErr) {
+            if (stale()) {
+              return null;
+            }
             geoStatus.textContent = geolocationMessage(retryErr || err);
             return false;
           }
@@ -331,16 +355,50 @@
         }, 280);
       });
 
-      (function autoLocateOnFirstLoad() {
-        try {
-          if (sessionStorage.getItem(GEO_PROMPT_SESSION_KEY) === "1") {
-            return;
-          }
-          sessionStorage.setItem(GEO_PROMPT_SESSION_KEY, "1");
-        } catch (_err) {
-          // If sessionStorage is unavailable, still attempt once for this page load.
+      // Search automatically on every load.
+      // 1. Try to get a position unless the browser says "denied", or it is undecided and we
+      //    already asked in this session and it never worked (no nagging).
+      // 2. If a position was found, locateAndSearch() already searched.
+      // 3. If not, search from the coordinates the page currently shows (the default point)
+      //    and say so, so the page is never silent and never empty.
+      function searchFromShownPoint() {
+        coordsEl.textContent =
+          `Jelenlegi: ${latInput.value}, ${lngInput.value} (alapértelmezett pont, nincs helyadat)`;
+        triggerSearch();
+      }
+
+      (async function autoSearchOnLoad() {
+        // htmx wires up the form on DOMContentLoaded. Submitting earlier would be a plain browser
+        // navigation (page reload with a query string), which then repeats forever.
+        if (document.readyState === "loading") {
+          await new Promise((resolve) => document.addEventListener("DOMContentLoaded", resolve, { once: true }));
         }
-        locateAndSearch({ auto: true });
+        let state = "prompt";
+        try {
+          state = (await navigator.permissions.query({ name: "geolocation" })).state;
+        } catch (_err) {
+          // Permissions API unavailable: treat as "prompt".
+        }
+        let attempt = state !== "denied";
+        if (state === "prompt") {
+          try {
+            const worked = sessionStorage.getItem(GEO_OK_SESSION_KEY) === "1";
+            if (!worked) {
+              if (sessionStorage.getItem(GEO_PROMPT_SESSION_KEY) === "1") {
+                attempt = false;
+              } else {
+                sessionStorage.setItem(GEO_PROMPT_SESSION_KEY, "1");
+              }
+            }
+          } catch (_err) {
+            // sessionStorage unavailable: still ask once for this page load.
+          }
+        }
+        const result = attempt ? await locateAndSearch({ auto: true }) : false;
+        // false = no position; null = a newer attempt took over; true = already searched.
+        if (result === false && !document.getElementById("search-meta")) {
+          searchFromShownPoint();
+        }
       })();
     </script>
   </body>
