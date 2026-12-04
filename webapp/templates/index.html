@@ -133,11 +133,10 @@
         if (!err) {
           return "Nem sikerült lekérni a helyzetet.";
         }
-        if (err.code === 1 && !window.isSecureContext) {
-          return "A böngésző ezen a (nem HTTPS) címen nem adja ki a helyzetet. Használd a címkeresést.";
-        }
         if (err.code === 1) {
-          return "A helymeghatározási engedély megtagadva. Engedélyezd a böngésző beállításaiban.";
+          // code 1 = the browser refused (denied/dismissed prompt, or a blocked origin). We do not
+          // guess which; the browser's own text is appended so the real reason is visible.
+          return "A böngésző nem adta ki a helyzetet." + (err.message ? " (" + err.message + ")" : "");
         }
         if (err.code === 2) {
           return "A helymeghatározási szolgáltató nem elérhető. Próbáld a címkeresést lent.";
@@ -165,7 +164,13 @@
         }
       }
 
+      // Only the most recent location attempt may touch the page. Without this, a slow automatic
+      // attempt that fails late would overwrite the status of a newer, successful one.
+      let locateSeq = 0;
+
       async function locateAndSearch({ auto = false } = {}) {
+        const mine = ++locateSeq;
+        const stale = () => mine !== locateSeq;
         if (!navigator.geolocation) {
           if (!auto) {
             geoStatus.textContent = "A helymeghatározás nem támogatott ebben a böngészőben.";
@@ -181,24 +186,36 @@
             timeout: 10000,
             maximumAge: 0,
           });
+          if (stale()) {
+            return false;
+          }
           updateCoords(pos.coords.latitude, pos.coords.longitude);
           geoStatus.textContent = "Helyzet meghatározva.";
           rememberLocationWorked();
           triggerSearch();
           return true;
         } catch (err) {
+          if (stale()) {
+            return false;
+          }
           try {
             const retryPos = await requestCurrentPosition({
               enableHighAccuracy: false,
               timeout: 15000,
               maximumAge: 300000,
             });
+            if (stale()) {
+              return false;
+            }
             updateCoords(retryPos.coords.latitude, retryPos.coords.longitude);
             geoStatus.textContent = "Helyzet meghatározva (alacsonyabb pontosság).";
             rememberLocationWorked();
             triggerSearch();
             return true;
           } catch (retryErr) {
+            if (stale()) {
+              return false;
+            }
             geoStatus.textContent = geolocationMessage(retryErr || err);
             return false;
           }
