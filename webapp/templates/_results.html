@@ -28,7 +28,7 @@
   <li class="card">
     <div class="when">{{ s.time_label }}</div>
     <div class="info">
-      <strong>{{ s.title }}</strong>
+      <strong><a class="church-jump" href="#templom-{{ s.szervegyseg_id }}">{{ s.title }}</a></strong>
       {% if s.event_title != "Istentisztelet" %}<span class="tag">{{ s.event_title }}</span>{% endif %}
       <small class="muted">{{ s.address or s.location_text or "" }}</small>
       {% if show_timing %}<small>~{{ s.travel_min|round(0)|int }} perc · indulj legkésőbb {{ s.leave_by.strftime("%H:%M") }}</small>{% endif %}
@@ -42,18 +42,20 @@
 <p class="muted">Nincs {{ mode_label }} időben elérhető istentisztelet a megadott helyzethez, sugárhoz és időablakhoz.</p>
 {% endif %}
 
-<h2>Templomok</h2>
+<h2 id="churches">Templomok a közelben</h2>
 {% if churches %}
-<p class="muted">{{ churches|length }} templom {{ radius_km }} km-en belül.</p>
+<p class="muted">{{ churches|length }} helyszín {{ radius_km }} km-en belül.</p>
 <ul class="cards">
   {% for c in churches %}
-  <li class="card">
+  <li class="card church-card" id="templom-{{ c.szervegyseg_id }}" tabindex="-1">
     <div class="info wide">
+      {% set nv = nevtar_url(c) %}
+      <h3>{% if nv %}<a href="{{ nv }}" target="_blank" rel="noopener noreferrer" title="Megnyitás az evangélikus Névtárban">{{ c.title }}</a>{% else %}{{ c.title }}{% endif %}</h3>
+      <small class="muted">{{ c.address or "-" }}</small>
       <details hx-get="/api/locations/{{ c.szervegyseg_id }}/events" hx-trigger="toggle once" hx-target="find .ev" hx-swap="innerHTML">
-        <summary><strong>{{ c.title }}</strong></summary>
+        <summary>Következő alkalmak</summary>
         <div class="ev muted">Betöltés...</div>
       </details>
-      <small class="muted">{{ c.address or "-" }}</small>
     </div>
     <div class="dist">{{ map(c) }}</div>
   </li>

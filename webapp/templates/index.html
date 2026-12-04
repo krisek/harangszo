@@ -21,6 +21,7 @@
     <script src="/static/htmx.min.js"></script>
   </head>
   <body>
+    {% include "_topbar.html" %}
     <main class="page">
       {% include "_header.html" %}
       <p class="lead">Közeli evangélikus istentiszteletek és templomok keresése Magyarországon.</p>
@@ -85,12 +86,30 @@
       <section id="results" class="panel">
         <p class="muted">Még nem történt keresés. Válassz helyzetet, majd kattints a Keresés a közelben gombra.</p>
       </section>
-      <footer class="muted footer">
-        <a href="/impresszum">Impresszum</a> · <a href="/adatvedelem">Adatvédelem</a>
-        · Az adatok forrása: <a href="https://templomkapu.lutheran.hu" target="_blank" rel="noopener noreferrer">Templomkapu</a>
-      </footer>
     </main>
+    {% include "_footer.html" %}
 
+    <script>
+      // A church name in the services list jumps to its card (#templom-<id>): open the card's
+      // service list and move focus there. The cards arrive later via htmx, hence the hash check
+      // on hashchange and after each swap.
+      function openChurchFromHash() {
+        const id = decodeURIComponent(location.hash.slice(1));
+        if (!id.startsWith("templom-")) {
+          return;
+        }
+        const el = document.getElementById(id);
+        if (!el) {
+          return;
+        }
+        const d = el.querySelector("details");
+        if (d && !d.open) {
+          d.open = true;
+        }
+        el.focus({ preventScroll: true });
+      }
+      window.addEventListener("hashchange", openChurchFromHash);
+    </script>
     <script>
       const form = document.getElementById("search-form");
       const latInput = document.getElementById("lat");
