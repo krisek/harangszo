@@ -33,6 +33,7 @@
           hx-target="#results"
           hx-swap="innerHTML"
           hx-indicator="#loading"
+          hx-sync="this:replace"
         >
           <input type="hidden" name="lat" id="lat" value="{{ default_lat }}" />
           <input type="hidden" name="lng" id="lng" value="{{ default_lng }}" />
@@ -64,7 +65,7 @@
           </div>
 
           <div class="row">
-            <label for="radius_km">Keresési sugár: <strong><span id="radius_value">{{ default_radius }}</span> km</strong></label>
+            <label for="radius_km">Keresési sugár: <strong><span id="radius_value" class="radius-num">{{ default_radius }}</span> km</strong></label>
             <input
               type="range"
               name="radius_km"
@@ -130,6 +131,7 @@
       let autoExpandActive = false;
       let autoExpandLastRadius = null;
       let autoExpandRunning = false;
+      let manualRadiusSearch = false;
 
       let debounceTimer = null;
 
@@ -251,16 +253,23 @@
         autoExpandActive = false;
       });
 
+      // Search when the knob is released or a key changes the value (fires once per step).
+      radiusInput.addEventListener("change", () => {
+        manualRadiusSearch = true;
+        triggerSearch();
+      });
+
       document.querySelectorAll('input[name="mode"]').forEach((el) => {
         el.addEventListener("change", () => triggerSearch());
       });
 
       form.addEventListener("submit", () => {
         // Always allow auto expansion for a search cycle, regardless of start radius.
-        if (!autoExpandRunning) {
+        if (!autoExpandRunning && !manualRadiusSearch) {
           autoExpandActive = true;
           autoExpandLastRadius = null;
         }
+        manualRadiusSearch = false;
       });
 
       document.body.addEventListener("htmx:afterSwap", (evt) => {
