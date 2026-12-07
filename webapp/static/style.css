@@ -191,7 +191,7 @@ h3.day { margin: 1.2rem 0 0.2rem; font-size: 0.85rem; letter-spacing: 0.06em; te
 /* ---- links: services list -> church card -> Nevtar ---- */
 .church-jump { color: inherit; text-decoration: underline; text-decoration-color: #adc4d4; text-underline-offset: 0.25rem; text-decoration-thickness: 1px; }
 .church-jump:hover { color: var(--accent); text-decoration-color: var(--accent); }
-.church-card { scroll-margin-top: 1rem; }
+.church-card { scroll-margin-top: 1rem; padding-left: 0.7rem; padding-right: 0.7rem; }
 .church-card:target { background: #e8f2f9; box-shadow: inset 4px 0 var(--accent); }
 .church-card:focus { outline: none; }
 .church-card h3 { margin: 0; font-size: 1rem; }
