@@ -145,7 +145,7 @@ h3.day { margin: 1.2rem 0 0.2rem; font-size: 0.85rem; letter-spacing: 0.06em; te
   grid-template-columns: 3.6rem 1fr auto;
   gap: 0.6rem;
   align-items: start;
-  padding: 0.7rem 0;
+  padding: 1rem 0rem 1rem 1.2rem;
   border-top: 1px solid var(--line);
 }
 .card .when { font-weight: 700; font-size: 1.1rem; color: var(--navy); line-height: 1.3; }
